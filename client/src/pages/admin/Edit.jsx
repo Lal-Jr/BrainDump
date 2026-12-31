@@ -12,6 +12,7 @@ export default function Edit() {
   const toast = useToast();
   const [post, setPost] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [visibilitySaving, setVisibilitySaving] = useState(false);
 
   useEffect(() => {
     fetchPost(id).then(setPost).catch((e) => {
@@ -36,13 +37,16 @@ export default function Edit() {
     }
   }
 
-  async function handlePublish() {
+  async function handleVisibilityChange() {
+    setVisibilitySaving(true);
     try {
       const updated = await togglePublish(id);
       setPost((p) => ({ ...p, published: updated.published }));
-      toast.success(updated.published ? 'Published' : 'Unpublished');
+      toast.success(updated.published ? 'Post is public' : 'Post is private to you');
     } catch (e) {
-      toast.error(`Publish failed: ${e.message}`);
+      toast.error(`Visibility update failed: ${e.message}`);
+    } finally {
+      setVisibilitySaving(false);
     }
   }
 
@@ -66,7 +70,23 @@ export default function Edit() {
         <span className={post.published ? 'badge-live' : 'badge-draft'}>{post.published ? 'Live' : 'Draft'}</span>
         <div className="flex flex-wrap items-center gap-2">
           {post.published && <a href={`${BASE}${post.slug}`} target="_blank" rel="noopener" className="btn-ghost">View ↗</a>}
-          <button onClick={handlePublish} className={post.published ? 'btn-secondary' : 'btn-success'}>{post.published ? 'Unpublish' : 'Publish'}</button>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-[12px] font-medium text-zinc-200">{post.published ? 'Public' : 'Private'}</p>
+              <p className="mt-1 text-[10px] text-zinc-500">{post.published ? 'Visible to everyone' : 'Only you can see this'}</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Keep this post private"
+              aria-checked={!post.published}
+              disabled={visibilitySaving || saving}
+              onClick={handleVisibilityChange}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${post.published ? 'bg-zinc-700' : 'bg-brand-300'}`}
+            >
+              <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${post.published ? 'translate-x-1' : 'translate-x-6'}`} />
+            </button>
+          </div>
           <button onClick={handleDelete} className="btn-danger">Delete</button>
         </div>
       </div>
